@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Billetes">
+<meta name="theme-color" content="#0b1220">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" href="./icon-192.png">
+<title>Contador de Billetes</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0b1220;
+    color: #e5e7eb;
+    -webkit-user-select: none; user-select: none;
+  }
+  .app { max-width: 480px; margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 14px 210px; }
+  h1 { font-size: 19px; text-align: center; margin: 6px 0 12px; color: #fff; }
+
+  .meta-box {
+    background: #111c33; border: 1px solid #1f3354; border-radius: 16px;
+    padding: 12px; margin-bottom: 14px;
+  }
+  .meta-box label { display:block; font-size: 13px; color:#93c5fd; margin-bottom:6px; font-weight:600; }
+  .meta-input {
+    width: 100%; font-size: 26px; font-weight: 700; text-align: center;
+    padding: 12px; border-radius: 12px; border: 2px solid #2563eb;
+    background:#0b1220; color:#fff; outline:none; -webkit-user-select:text; user-select:text;
+  }
+
+  .row {
+    display: grid; grid-template-columns: 70px 1fr 96px; align-items: center;
+    gap: 8px; background: #111c33; border: 1px solid #1f3354;
+    border-radius: 14px; padding: 9px; margin-bottom: 9px;
+  }
+  .denom { font-size: 18px; font-weight: 800; color:#fbbf24; text-align:center; }
+  .qty-wrap { display:flex; align-items:center; gap:6px; }
+  .qty-btn {
+    width: 42px; height: 48px; border:none; border-radius:10px;
+    font-size: 26px; font-weight:700; color:#fff; background:#1f3354;
+    display:flex; align-items:center; justify-content:center; flex:0 0 auto;
+  }
+  .qty-btn:active { background:#2563eb; }
+  .qty {
+    flex: 1; min-width: 0; width:100%; text-align:center; font-size: 22px; font-weight:700;
+    padding: 12px 2px; border-radius:10px; border:1px solid #2a3f63;
+    background:#0b1220; color:#fff; outline:none; -webkit-user-select:text; user-select:text;
+  }
+  .subtotal { text-align: right; font-size: 15px; font-weight:700; color:#86efac; }
+
+  .totals {
+    position: fixed; left:0; right:0; bottom:0;
+    background:#0e1830; border-top:1px solid #1f3354;
+    padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
+  }
+  .totals .inner { max-width:480px; margin:0 auto; }
+  .total-line { display:flex; justify-content:space-between; align-items:baseline; margin: 3px 0; }
+  .total-line .k { font-size: 14px; color:#9ca3af; }
+  .total-line .v { font-size: 22px; font-weight:800; color:#fff; }
+  .diff { font-size: 26px; font-weight:900; }
+  .diff.ok { color:#22c55e; }
+  .diff.falta { color:#f87171; }
+  .diff.sobra { color:#fbbf24; }
+  .reset {
+    width:100%; margin-top:10px; padding:12px; border:none; border-radius:12px;
+    background:#7f1d1d; color:#fff; font-size:15px; font-weight:700;
+  }
+  .reset:active { background:#991b1b; }
+  .estado { text-align:center; font-size:11px; color:#4b5f80; margin-top:14px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>💵 Contador de Billetes</h1>
+
+  <div class="meta-box">
+    <label>Meta a juntar (ingresar)</label>
+    <input class="meta-input" id="meta" type="number" inputmode="numeric" pattern="[0-9]*" placeholder="5000" value="5000" oninput="calc()">
+  </div>
+
+  <div class="row">
+    <div class="denom">$1,000</div>
+    <div class="qty-wrap">
+      <button class="qty-btn" onclick="step(1000,-1)">−</button>
+      <input class="qty" id="q1000" type="number" inputmode="numeric" pattern="[0-9]*" min="0" placeholder="0" oninput="calc()">
+      <button class="qty-btn" onclick="step(1000,1)">+</button>
+    </div>
+    <div class="subtotal" id="s1000">$0</div>
+  </div>
+  <div class="row">
+    <div class="denom">$500</div>
+    <div class="qty-wrap">
+      <button class="qty-btn" onclick="step(500,-1)">−</button>
+      <input class="qty" id="q500" type="number" inputmode="numeric" pattern="[0-9]*" min="0" placeholder="0" oninput="calc()">
+      <button class="qty-btn" onclick="step(500,1)">+</button>
+    </div>
+    <div class="subtotal" id="s500">$0</div>
+  </div>
+  <div class="row">
+    <div class="denom">$200</div>
+    <div class="qty-wrap">
+      <button class="qty-btn" onclick="step(200,-1)">−</button>
+      <input class="qty" id="q200" type="number" inputmode="numeric" pattern="[0-9]*" min="0" placeholder="0" oninput="calc()">
+      <button class="qty-btn" onclick="step(200,1)">+</button>
+    </div>
+    <div class="subtotal" id="s200">$0</div>
+  </div>
+  <div class="row">
+    <div class="denom">$100</div>
+    <div class="qty-wrap">
+      <button class="qty-btn" onclick="step(100,-1)">−</button>
+      <input class="qty" id="q100" type="number" inputmode="numeric" pattern="[0-9]*" min="0" placeholder="0" oninput="calc()">
+      <button class="qty-btn" onclick="step(100,1)">+</button>
+    </div>
+    <div class="subtotal" id="s100">$0</div>
+  </div>
+  <div class="row">
+    <div class="denom">$50</div>
+    <div class="qty-wrap">
+      <button class="qty-btn" onclick="step(50,-1)">−</button>
+      <input class="qty" id="q50" type="number" inputmode="numeric" pattern="[0-9]*" min="0" placeholder="0" oninput="calc()">
+      <button class="qty-btn" onclick="step(50,1)">+</button>
+    </div>
+    <div class="subtotal" id="s50">$0</div>
+  </div>
+  <div class="row">
+    <div class="denom">$20</div>
+    <div class="qty-wrap">
+      <button class="qty-btn" onclick="step(20,-1)">−</button>
+      <input class="qty" id="q20" type="number" inputmode="numeric" pattern="[0-9]*" min="0" placeholder="0" oninput="calc()">
+      <button class="qty-btn" onclick="step(20,1)">+</button>
+    </div>
+    <div class="subtotal" id="s20">$0</div>
+  </div>
+
+  <div class="estado" id="estado">Guardada en el teléfono · funciona sin señal</div>
+</div>
+
+<div class="totals">
+  <div class="inner">
+    <div class="total-line"><span class="k">Total contado</span><span class="v" id="totalContado">$0</span></div>
+    <div class="total-line"><span class="k" id="diffLabel">Diferencia</span><span class="diff" id="diff">$0</span></div>
+    <button class="reset" onclick="resetAll()">🗑️ Limpiar todo</button>
+  </div>
+</div>
+
+<script>
+  const denoms = [1000, 500, 200, 100, 50, 20];
+
+  function step(d, delta) {
+    const el = document.getElementById('q' + d);
+    let v = parseInt(el.value || '0', 10) + delta;
+    if (v < 0) v = 0;
+    el.value = v;
+    calc();
+  }
+
+  function fmt(n) { return '$' + Number(n).toLocaleString('es-MX'); }
+
+  function calc() {
+    let total = 0;
+    denoms.forEach(d => {
+      const q = parseInt(document.getElementById('q' + d).value || '0', 10);
+      const sub = q * d;
+      total += sub;
+      document.getElementById('s' + d).textContent = fmt(sub);
+    });
+    document.getElementById('totalContado').textContent = fmt(total);
+
+    const meta = parseInt(document.getElementById('meta').value || '0', 10);
+    const diff = meta - total;
+    const diffEl = document.getElementById('diff');
+    const labelEl = document.getElementById('diffLabel');
+
+    diffEl.className = 'diff';
+    if (meta === 0) {
+      labelEl.textContent = 'Diferencia'; diffEl.textContent = fmt(0);
+    } else if (diff > 0) {
+      labelEl.textContent = 'Te falta'; diffEl.textContent = fmt(diff); diffEl.classList.add('falta');
+    } else if (diff < 0) {
+      labelEl.textContent = 'Te sobra'; diffEl.textContent = fmt(-diff); diffEl.classList.add('sobra');
+    } else {
+      labelEl.textContent = '¡Completo!'; diffEl.textContent = '✓ $0'; diffEl.classList.add('ok');
+    }
+    save();
+  }
+
+  function resetAll() {
+    denoms.forEach(d => document.getElementById('q' + d).value = '');
+    calc();
+  }
+
+  function save() {
+    try {
+      const data = { meta: document.getElementById('meta').value };
+      denoms.forEach(d => data['q' + d] = document.getElementById('q' + d).value);
+      localStorage.setItem('contadorBilletes', JSON.stringify(data));
+    } catch(e) {}
+  }
+  function load() {
+    try {
+      const data = JSON.parse(localStorage.getItem('contadorBilletes') || '{}');
+      if (data.meta !== undefined) document.getElementById('meta').value = data.meta;
+      denoms.forEach(d => { if (data['q'+d] !== undefined) document.getElementById('q'+d).value = data['q'+d]; });
+    } catch(e) {}
+  }
+
+  load();
+  calc();
+
+  // Modo offline: guarda una copia completa dentro del telefono
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then(() => {
+          document.getElementById('estado').textContent =
+            '✓ Guardada en el teléfono · funciona sin señal';
+        })
+        .catch(() => {
+          document.getElementById('estado').textContent =
+            'No se pudo activar el modo sin señal';
+        });
+    });
+  }
+</script>
+</body>
+</html>
